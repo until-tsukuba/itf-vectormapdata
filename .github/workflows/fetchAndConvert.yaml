@@ -48,9 +48,22 @@ jobs:
       - name: Install tippecanoe
         run: sudo apt update && sudo apt install -y tippecanoe
 
+      # --no-tile-compression は必須。既定のgzip出力はCloudflare PagesがContent-Encodingを
+      # 付けずに配信するため、QGIS等が読めなくなる。
+      # -Z0 も必須。低ズームのタイルが無いと、縮小表示したQGISが最小ズーム(-Z)の解像度で
+      # 表示範囲全体をタイル分割し、数千枚のリクエストを投げてタイムアウトする。
+      # 対象範囲が狭いので低ズーム側は各1枚程度しか増えない。
       - name: PBFタイルを生成
         run:
-          tippecanoe -e public/tiles --force -Z10 -z18 public/itfvectormap.geojson
+          tippecanoe -e public/tiles --force -Z0 -z18 --no-tile-compression public/itfvectormap.geojson
+
+      # 空のデータで既存の配信内容を上書きしないための保険
+      - name: 生成物を検証
+        run: |
+          test -s public/itfvectormap.geojson
+          tile_count=$(find public/tiles -name '*.pbf' | wc -l)
+          echo "生成されたタイル数: $tile_count"
+          test "$tile_count" -gt 0
 
       - name: Upload PBF Tile Directory Artifact
         uses: actions/upload-artifact@v4
