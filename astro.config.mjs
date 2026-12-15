@@ -8,5 +8,11 @@ export default defineConfig({
   vite: {
     plugins: [tailwindcss()]
   },
-  integrations: [purgecss()]
+  integrations: [purgecss({
+    // MapLibreはmaplibregl-ctrl-top-rightなどのクラスをJS内で動的に組み立てるため、
+    // HTMLやJSから抽出できずCSSが削除されてしまう。maplibregl-で始まるものは全て残す。
+    safelist: {
+      greedy: [/^maplibregl-/]
+    }
+  })]
 });

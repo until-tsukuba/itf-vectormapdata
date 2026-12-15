@@ -1,13 +1,8 @@
 {
   "version": 8,
-  "name": "Basic",
+  "name": "itf-vectormapdata demo",
   "metadata": {
-    "mapbox:autocomposite": false,
-    "mapbox:type": "template",
-    "maputnik:renderer": "mbgljs",
-    "openmaptiles:version": "3.x",
-    "openmaptiles:mapbox:owner": "openmaptiles",
-    "openmaptiles:mapbox:source:url": "mapbox://openmaptiles.4qljc88t"
+    "description": "ivm.tsukuba.devで配信しているベクタータイル(tippecanoe出力、レイヤー名itfvectormap)を表示するデモ用スタイル。OSMのタグで塗り分けている。"
   },
   "sources": {
     "ivm-tsukuba": {
@@ -15,1165 +10,342 @@
       "tiles": [
         "https://ivm.tsukuba.dev/tiles/{z}/{x}/{y}.pbf"
       ],
-      "minzoom": 10,
+      "minzoom": 0,
       "maxzoom": 18,
-      "scheme": "xyz"
+      "scheme": "xyz",
+      "attribution": "<a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">&copy; OpenStreetMap contributors</a>"
     }
   },
-  "sprite": "https://openmaptiles.github.io/maptiler-basic-gl-style/sprite",
-  "glyphs": "https://api.maptiler.com/fonts/{fontstack}/{range}.pbf?key=get_your_own_OpIi9ZULNHzrESv6T2vL",
+  "glyphs": "https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf",
   "layers": [
     {
       "id": "background",
       "type": "background",
       "paint": {
-        "background-color": "hsl(47, 26%, 88%)"
+        "background-color": "#f8f4f0"
       }
     },
     {
-      "id": "landuse-residential",
+      "id": "landcover-farmland",
       "type": "fill",
       "source": "ivm-tsukuba",
-      "source-layer": "landuse",
+      "source-layer": "itfvectormap",
+      "filter": ["in", ["get", "landuse"], ["literal", ["farmland", "orchard"]]],
+      "paint": {
+        "fill-color": ["match", ["get", "landuse"], "orchard", "#aedfa3", "#eef0d5"]
+      }
+    },
+    {
+      "id": "landcover-grass",
+      "type": "fill",
+      "source": "ivm-tsukuba",
+      "source-layer": "itfvectormap",
+      "filter": [
+        "any",
+        ["in", ["get", "landuse"], ["literal", ["grass", "meadow", "recreation_ground"]]],
+        ["in", ["get", "natural"], ["literal", ["grassland", "scrub", "heath"]]],
+        ["in", ["get", "leisure"], ["literal", ["park", "garden"]]]
+      ],
+      "paint": {
+        "fill-color": [
+          "match", ["get", "natural"],
+          "scrub", "#c8d7ab",
+          "heath", "#d6d99f",
+          "#cdebb0"
+        ]
+      }
+    },
+    {
+      "id": "landcover-wood",
+      "type": "fill",
+      "source": "ivm-tsukuba",
+      "source-layer": "itfvectormap",
+      "filter": [
+        "any",
+        ["==", ["get", "landuse"], "forest"],
+        ["==", ["get", "natural"], "wood"]
+      ],
+      "paint": {
+        "fill-color": "#add19e"
+      }
+    },
+    {
+      "id": "leisure-sports",
+      "type": "fill",
+      "source": "ivm-tsukuba",
+      "source-layer": "itfvectormap",
       "filter": [
         "all",
-        ["==", "$type", "Polygon"],
-        [
-          "in",
-          "class",
-          "residential",
-          "suburb",
-          "neighbourhood"
-        ]
+        ["!", ["has", "building"]],
+        ["in", ["get", "leisure"], ["literal", ["pitch", "track", "sports_centre", "stadium", "swimming_pool"]]]
       ],
-      "layout": {
-        "visibility": "visible"
-      },
       "paint": {
-        "fill-color": "hsl(47, 13%, 86%)",
-        "fill-opacity": 0.7
+        "fill-color": [
+          "match", ["get", "leisure"],
+          "swimming_pool", "#aad3df",
+          "sports_centre", "#dffce2",
+          "#aae0cb"
+        ],
+        "fill-outline-color": "#88c4a8"
       }
     },
     {
-      "id": "landcover_grass",
+      "id": "parking",
       "type": "fill",
       "source": "ivm-tsukuba",
-      "source-layer": "landcover",
+      "source-layer": "itfvectormap",
       "filter": [
-        "==",
-        "class",
-        "grass"
+        "all",
+        ["!", ["has", "building"]],
+        ["in", ["get", "amenity"], ["literal", ["parking", "bicycle_parking"]]]
       ],
       "paint": {
-        "fill-color": "hsl(82, 46%, 72%)",
-        "fill-opacity": 0.45
+        "fill-color": "#eeeeee",
+        "fill-outline-color": "#cccccc"
       }
     },
     {
-      "id": "landcover_wood",
+      "id": "pedestrian-area",
       "type": "fill",
-      "source-layer": "landcover",
-      "filter": ["==", "class", "wood"],
+      "source": "ivm-tsukuba",
+      "source-layer": "itfvectormap",
+      "filter": [
+        "all",
+        ["in", ["geometry-type"], ["literal", ["Polygon", "MultiPolygon"]]],
+        ["any", ["==", ["get", "highway"], "pedestrian"], ["==", ["get", "place"], "square"]]
+      ],
       "paint": {
-        "fill-color": "hsl(82, 46%, 72%)",
-        "fill-opacity": {
-          "base": 1,
-          "stops": [[8, 0.6], [22, 1]]
-        }
-      },
-      "source": "ivm-tsukuba"
+        "fill-color": "#dddde8",
+        "fill-outline-color": "#c4c4d4"
+      }
     },
     {
       "id": "water",
       "type": "fill",
       "source": "ivm-tsukuba",
-      "source-layer": "water",
+      "source-layer": "itfvectormap",
       "filter": [
-        "all",
-        ["==", "$type", "Polygon"],
-        ["!=", "intermittent", 1],
-        ["!=", "brunnel", "tunnel"]
-      ],
-      "layout": {
-        "visibility": "visible"
-      },
-      "paint": {
-        "fill-color": "hsl(205, 56%, 73%)"
-      }
-    },
-    {
-      "id": "water_intermittent",
-      "type": "fill",
-      "source": "ivm-tsukuba",
-      "source-layer": "water",
-      "filter": [
-        "all",
-        ["==", "$type", "Polygon"],
-        ["==", "intermittent", 1]
-      ],
-      "layout": {
-        "visibility": "visible"
-      },
-      "paint": {
-        "fill-color": "hsl(205, 56%, 73%)",
-        "fill-opacity": 0.7
-      }
-    },
-    {
-      "id": "landcover-ice-shelf",
-      "type": "fill",
-      "source": "ivm-tsukuba",
-      "source-layer": "landcover",
-      "filter": [
-        "==",
-        "subclass",
-        "ice_shelf"
-      ],
-      "layout": {
-        "visibility": "visible"
-      },
-      "paint": {
-        "fill-color": "hsl(47, 26%, 88%)",
-        "fill-opacity": 0.8
-      }
-    },
-    {
-      "id": "landcover-glacier",
-      "type": "fill",
-      "source": "ivm-tsukuba",
-      "source-layer": "landcover",
-      "filter": [
-        "==",
-        "subclass",
-        "glacier"
-      ],
-      "layout": {
-        "visibility": "visible"
-      },
-      "paint": {
-        "fill-color": "hsl(47, 22%, 94%)",
-        "fill-opacity": {
-          "base": 1,
-          "stops": [[0, 1], [8, 0.5]]
-        }
-      }
-    },
-    {
-      "id": "landcover_sand",
-      "type": "fill",
-      "metadata": {},
-      "source": "ivm-tsukuba",
-      "source-layer": "landcover",
-      "filter": [
-        "all",
-        ["in", "class", "sand"]
+        "any",
+        ["==", ["get", "natural"], "water"],
+        ["has", "water"]
       ],
       "paint": {
-        "fill-antialias": false,
-        "fill-color": "rgba(232, 214, 38, 1)",
-        "fill-opacity": 0.3
-      }
-    },
-    {
-      "id": "landuse",
-      "type": "fill",
-      "source": "ivm-tsukuba",
-      "source-layer": "landuse",
-      "filter": [
-        "==",
-        "class",
-        "agriculture"
-      ],
-      "layout": {
-        "visibility": "visible"
-      },
-      "paint": {"fill-color": "#eae0d0"}
-    },
-    {
-      "id": "landuse_overlay_national_park",
-      "type": "fill",
-      "source": "ivm-tsukuba",
-      "source-layer": "landcover",
-      "filter": [
-        "==",
-        "class",
-        "national_park"
-      ],
-      "paint": {
-        "fill-color": "#E1EBB0",
-        "fill-opacity": {
-          "base": 1,
-          "stops": [[5, 0], [9, 0.75]]
-        }
-      }
-    },
-    {
-      "id": "waterway-tunnel",
-      "type": "line",
-      "source": "ivm-tsukuba",
-      "source-layer": "waterway",
-      "filter": [
-        "all",
-        ["==", "$type", "LineString"],
-        ["==", "brunnel", "tunnel"]
-      ],
-      "layout": {
-        "visibility": "visible"
-      },
-      "paint": {
-        "line-color": "hsl(205, 56%, 73%)",
-        "line-dasharray": [3, 3],
-        "line-gap-width": {
-          "stops": [[12, 0], [20, 6]]
-        },
-        "line-opacity": 1,
-        "line-width": {
-          "base": 1.4,
-          "stops": [[8, 1], [20, 2]]
-        }
+        "fill-color": "#aad3df"
       }
     },
     {
       "id": "waterway",
       "type": "line",
       "source": "ivm-tsukuba",
-      "source-layer": "waterway",
-      "filter": [
-        "all",
-        ["==", "$type", "LineString"],
-        [
-          "!in",
-          "brunnel",
-          "tunnel",
-          "bridge"
-        ],
-        ["!=", "intermittent", 1]
-      ],
-      "layout": {
-        "visibility": "visible"
-      },
+      "source-layer": "itfvectormap",
+      "filter": ["has", "waterway"],
       "paint": {
-        "line-color": "hsl(205, 56%, 73%)",
-        "line-opacity": 1,
-        "line-width": {
-          "base": 1.4,
-          "stops": [[8, 1], [20, 8]]
-        }
+        "line-color": "#aad3df",
+        "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 13, 1, 18, 4]
       }
     },
     {
-      "id": "waterway_intermittent",
+      "id": "road-casing",
       "type": "line",
-      "source-layer": "waterway",
+      "source": "ivm-tsukuba",
+      "source-layer": "itfvectormap",
       "filter": [
         "all",
-        ["==", "$type", "LineString"],
-        [
-          "!in",
-          "brunnel",
-          "tunnel",
-          "bridge"
-        ],
-        ["==", "intermittent", 1]
+        ["in", ["geometry-type"], ["literal", ["LineString", "MultiLineString"]]],
+        ["in", ["get", "highway"], ["literal", [
+          "primary", "secondary", "tertiary", "primary_link", "secondary_link", "tertiary_link",
+          "unclassified", "residential", "service"
+        ]]]
       ],
       "layout": {
-        "visibility": "visible"
+        "line-cap": "round",
+        "line-join": "round"
       },
       "paint": {
-        "line-color": "hsl(205, 56%, 73%)",
-        "line-dasharray": [2, 1],
-        "line-opacity": 1,
-        "line-width": {
-          "base": 1.4,
-          "stops": [[8, 1], [20, 8]]
-        }
-      },
-      "source": "ivm-tsukuba"
+        "line-color": "#bbbbbb",
+        "line-width": [
+          "interpolate", ["exponential", 1.5], ["zoom"],
+          13, ["match", ["get", "highway"], "service", 1, 2.5],
+          18, ["match", ["get", "highway"], "service", 9, 18]
+        ]
+      }
     },
     {
-      "id": "tunnel_railway_transit",
+      "id": "road",
       "type": "line",
-      "source-layer": "transportation",
-      "minzoom": 0,
+      "source": "ivm-tsukuba",
+      "source-layer": "itfvectormap",
       "filter": [
         "all",
-        ["==", "$type", "LineString"],
-        ["==", "brunnel", "tunnel"],
-        ["==", "class", "transit"]
+        ["in", ["geometry-type"], ["literal", ["LineString", "MultiLineString"]]],
+        ["in", ["get", "highway"], ["literal", [
+          "primary", "secondary", "tertiary", "primary_link", "secondary_link", "tertiary_link",
+          "unclassified", "residential", "service"
+        ]]]
       ],
       "layout": {
-        "line-cap": "butt",
-        "line-join": "miter"
+        "line-cap": "round",
+        "line-join": "round"
       },
       "paint": {
-        "line-color": "hsl(34, 12%, 66%)",
-        "line-dasharray": [3, 3],
-        "line-opacity": {
-          "base": 1,
-          "stops": [[11, 0], [16, 1]]
-        }
-      },
-      "source": "ivm-tsukuba"
+        "line-color": [
+          "match", ["get", "highway"],
+          ["primary", "primary_link"], "#fcd6a4",
+          ["secondary", "secondary_link"], "#f7fabf",
+          "#ffffff"
+        ],
+        "line-width": [
+          "interpolate", ["exponential", 1.5], ["zoom"],
+          13, ["match", ["get", "highway"], "service", 0.5, 1.5],
+          18, ["match", ["get", "highway"], "service", 7, 15]
+        ]
+      }
+    },
+    {
+      "id": "path",
+      "type": "line",
+      "source": "ivm-tsukuba",
+      "source-layer": "itfvectormap",
+      "minzoom": 14,
+      "filter": [
+        "all",
+        ["in", ["geometry-type"], ["literal", ["LineString", "MultiLineString"]]],
+        ["in", ["get", "highway"], ["literal", ["footway", "path", "pedestrian", "steps", "cycleway"]]]
+      ],
+      "paint": {
+        "line-color": [
+          "match", ["get", "highway"],
+          "cycleway", "#0000ff",
+          "pedestrian", "#a0a0b8",
+          "#fa8072"
+        ],
+        "line-width": [
+          "interpolate", ["linear"], ["zoom"],
+          14, ["match", ["get", "highway"], "steps", 1.5, 0.75],
+          18, ["match", ["get", "highway"], "steps", 4, 2]
+        ],
+        "line-dasharray": [2, 1]
+      }
     },
     {
       "id": "building",
       "type": "fill",
       "source": "ivm-tsukuba",
-      "source-layer": "building",
+      "source-layer": "itfvectormap",
+      "filter": [
+        "all",
+        ["has", "building"],
+        ["!=", ["get", "building"], "no"],
+        ["in", ["geometry-type"], ["literal", ["Polygon", "MultiPolygon"]]]
+      ],
       "paint": {
-        "fill-antialias": true,
-        "fill-color": "rgba(222, 211, 190, 1)",
-        "fill-opacity": {
-          "base": 1,
-          "stops": [[13, 0], [15, 1]]
-        },
-        "fill-outline-color": {
-          "stops": [
-            [
-              15,
-              "rgba(212, 177, 146, 0)"
-            ],
-            [
-              16,
-              "rgba(212, 177, 146, 0.5)"
-            ]
-          ]
-        }
+        "fill-color": [
+          "match", ["get", "building"],
+          ["university", "school"], "#e0c9b8",
+          ["apartments", "dormitory", "residential"], "#d9d0c9",
+          "bridge", "#cccccc",
+          "#d9d0c9"
+        ],
+        "fill-outline-color": "#b8a89c"
       }
     },
     {
-      "id": "housenumber",
-      "type": "symbol",
-      "source-layer": "housenumber",
-      "minzoom": 17,
+      "id": "poi",
+      "type": "circle",
+      "source": "ivm-tsukuba",
+      "source-layer": "itfvectormap",
+      "minzoom": 16,
       "filter": [
-        "==",
-        "$type",
-        "Point"
+        "all",
+        ["==", ["geometry-type"], "Point"],
+        ["any", ["has", "amenity"], ["==", ["get", "highway"], "bus_stop"]]
       ],
-      "layout": {
-        "text-field": "{housenumber}",
-        "text-font": [
-          "Noto Sans Regular"
+      "paint": {
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 16, 2.5, 18, 5],
+        "circle-color": [
+          "case",
+          ["==", ["get", "highway"], "bus_stop"], "#2b6cb0",
+          ["in", ["get", "amenity"], ["literal", ["restaurant", "cafe", "fast_food"]]], "#c77400",
+          ["==", ["get", "amenity"], "vending_machine"], "#888888",
+          "#734a08"
         ],
-        "text-size": 10
-      },
-      "paint": {
-        "text-color": "rgba(212, 177, 146, 1)"
-      },
-      "source": "ivm-tsukuba"
+        "circle-stroke-color": "#ffffff",
+        "circle-stroke-width": 1
+      }
     },
     {
-      "id": "road_area_pier",
-      "type": "fill",
-      "metadata": {},
-      "source-layer": "transportation",
-      "filter": [
-        "all",
-        ["==", "$type", "Polygon"],
-        ["==", "class", "pier"]
-      ],
-      "layout": {
-        "visibility": "visible"
-      },
-      "paint": {
-        "fill-antialias": true,
-        "fill-color": "hsl(47, 26%, 88%)"
-      },
-      "source": "ivm-tsukuba"
-    },
-    {
-      "id": "road_pier",
-      "type": "line",
-      "metadata": {},
-      "source-layer": "transportation",
-      "filter": [
-        "all",
-        ["==", "$type", "LineString"],
-        ["in", "class", "pier"]
-      ],
-      "layout": {
-        "line-cap": "round",
-        "line-join": "round"
-      },
-      "paint": {
-        "line-color": "hsl(47, 26%, 88%)",
-        "line-width": {
-          "base": 1.2,
-          "stops": [[15, 1], [17, 4]]
-        }
-      },
-      "source": "ivm-tsukuba"
-    },
-    {
-      "id": "road_bridge_area",
-      "type": "fill",
-      "source-layer": "transportation",
-      "filter": [
-        "all",
-        ["==", "$type", "Polygon"],
-        ["in", "brunnel", "bridge"]
-      ],
-      "layout": {},
-      "paint": {
-        "fill-color": "hsl(47, 26%, 88%)",
-        "fill-opacity": 0.5
-      },
-      "source": "ivm-tsukuba"
-    },
-    {
-      "id": "road_path",
-      "type": "line",
-      "source-layer": "transportation",
-      "filter": [
-        "all",
-        ["==", "$type", "LineString"],
-        ["in", "class", "path", "track"]
-      ],
-      "layout": {
-        "line-cap": "square",
-        "line-join": "bevel"
-      },
-      "paint": {
-        "line-color": "hsl(0, 0%, 97%)",
-        "line-dasharray": [1, 1],
-        "line-width": {
-          "base": 1.55,
-          "stops": [[4, 0.25], [20, 10]]
-        }
-      },
-      "source": "ivm-tsukuba"
-    },
-    {
-      "id": "road_minor",
-      "type": "line",
-      "source-layer": "transportation",
-      "minzoom": 13,
-      "filter": [
-        "all",
-        ["==", "$type", "LineString"],
-        [
-          "in",
-          "class",
-          "minor",
-          "service"
-        ]
-      ],
-      "layout": {
-        "line-cap": "round",
-        "line-join": "round"
-      },
-      "paint": {
-        "line-color": "hsl(0, 0%, 97%)",
-        "line-width": {
-          "base": 1.55,
-          "stops": [[4, 0.25], [20, 30]]
-        }
-      },
-      "source": "ivm-tsukuba"
-    },
-    {
-      "id": "tunnel_minor",
-      "type": "line",
-      "source-layer": "transportation",
-      "filter": [
-        "all",
-        ["==", "$type", "LineString"],
-        ["==", "brunnel", "tunnel"],
-        ["==", "class", "minor_road"]
-      ],
-      "layout": {
-        "line-cap": "butt",
-        "line-join": "miter"
-      },
-      "paint": {
-        "line-color": "#efefef",
-        "line-dasharray": [0.36, 0.18],
-        "line-width": {
-          "base": 1.55,
-          "stops": [[4, 0.25], [20, 30]]
-        }
-      },
-      "source": "ivm-tsukuba"
-    },
-    {
-      "id": "tunnel_major",
-      "type": "line",
-      "source-layer": "transportation",
-      "filter": [
-        "all",
-        ["==", "$type", "LineString"],
-        ["==", "brunnel", "tunnel"],
-        [
-          "in",
-          "class",
-          "primary",
-          "secondary",
-          "tertiary",
-          "trunk"
-        ]
-      ],
-      "layout": {
-        "line-cap": "butt",
-        "line-join": "miter"
-      },
-      "paint": {
-        "line-color": "#fff",
-        "line-dasharray": [0.28, 0.14],
-        "line-width": {
-          "base": 1.4,
-          "stops": [[6, 0.5], [20, 30]]
-        }
-      },
-      "source": "ivm-tsukuba"
-    },
-    {
-      "id": "aeroway-area",
-      "type": "fill",
-      "metadata": {
-        "mapbox:group": "1444849345966.4436"
-      },
-      "source-layer": "aeroway",
-      "minzoom": 4,
-      "filter": [
-        "all",
-        ["==", "$type", "Polygon"],
-        [
-          "in",
-          "class",
-          "runway",
-          "taxiway"
-        ]
-      ],
-      "layout": {
-        "visibility": "visible"
-      },
-      "paint": {
-        "fill-color": "rgba(255, 255, 255, 1)",
-        "fill-opacity": {
-          "base": 1,
-          "stops": [[13, 0], [14, 1]]
-        }
-      },
-      "source": "ivm-tsukuba"
-    },
-    {
-      "id": "aeroway-taxiway",
-      "type": "line",
-      "metadata": {
-        "mapbox:group": "1444849345966.4436"
-      },
-      "source-layer": "aeroway",
-      "minzoom": 12,
-      "filter": [
-        "all",
-        ["in", "class", "taxiway"],
-        ["==", "$type", "LineString"]
-      ],
-      "layout": {
-        "line-cap": "round",
-        "line-join": "round",
-        "visibility": "visible"
-      },
-      "paint": {
-        "line-color": "rgba(255, 255, 255, 1)",
-        "line-opacity": 1,
-        "line-width": {
-          "base": 1.5,
-          "stops": [[12, 1], [17, 10]]
-        }
-      },
-      "source": "ivm-tsukuba"
-    },
-    {
-      "id": "aeroway-runway",
-      "type": "line",
-      "metadata": {
-        "mapbox:group": "1444849345966.4436"
-      },
-      "source-layer": "aeroway",
-      "minzoom": 4,
-      "filter": [
-        "all",
-        ["in", "class", "runway"],
-        ["==", "$type", "LineString"]
-      ],
-      "layout": {
-        "line-cap": "round",
-        "line-join": "round",
-        "visibility": "visible"
-      },
-      "paint": {
-        "line-color": "rgba(255, 255, 255, 1)",
-        "line-opacity": 1,
-        "line-width": {
-          "base": 1.5,
-          "stops": [[11, 4], [17, 50]]
-        }
-      },
-      "source": "ivm-tsukuba"
-    },
-    {
-      "id": "road_trunk_primary",
-      "type": "line",
-      "source-layer": "transportation",
-      "filter": [
-        "all",
-        ["==", "$type", "LineString"],
-        [
-          "in",
-          "class",
-          "trunk",
-          "primary"
-        ]
-      ],
-      "layout": {
-        "line-cap": "round",
-        "line-join": "round"
-      },
-      "paint": {
-        "line-color": "#fff",
-        "line-width": {
-          "base": 1.4,
-          "stops": [[6, 0.5], [20, 30]]
-        }
-      },
-      "source": "ivm-tsukuba"
-    },
-    {
-      "id": "road_secondary_tertiary",
-      "type": "line",
-      "source-layer": "transportation",
-      "filter": [
-        "all",
-        ["==", "$type", "LineString"],
-        [
-          "in",
-          "class",
-          "secondary",
-          "tertiary"
-        ]
-      ],
-      "layout": {
-        "line-cap": "round",
-        "line-join": "round"
-      },
-      "paint": {
-        "line-color": "#fff",
-        "line-width": {
-          "base": 1.4,
-          "stops": [[6, 0.5], [20, 20]]
-        }
-      },
-      "source": "ivm-tsukuba"
-    },
-    {
-      "id": "road_major_motorway",
-      "type": "line",
-      "source-layer": "transportation",
-      "filter": [
-        "all",
-        ["==", "$type", "LineString"],
-        ["==", "class", "motorway"]
-      ],
-      "layout": {
-        "line-cap": "round",
-        "line-join": "round"
-      },
-      "paint": {
-        "line-color": "hsl(0, 0%, 100%)",
-        "line-offset": 0,
-        "line-width": {
-          "base": 1.4,
-          "stops": [[8, 1], [16, 10]]
-        }
-      },
-      "source": "ivm-tsukuba"
-    },
-    {
-      "id": "railway-transit",
-      "type": "line",
-      "source-layer": "transportation",
-      "filter": [
-        "all",
-        ["==", "class", "transit"],
-        ["!=", "brunnel", "tunnel"]
-      ],
-      "layout": {
-        "visibility": "visible"
-      },
-      "paint": {
-        "line-color": "hsl(34, 12%, 66%)",
-        "line-opacity": {
-          "base": 1,
-          "stops": [[11, 0], [16, 1]]
-        }
-      },
-      "source": "ivm-tsukuba"
-    },
-    {
-      "id": "railway",
-      "type": "line",
-      "source-layer": "transportation",
-      "filter": ["==", "class", "rail"],
-      "layout": {
-        "visibility": "visible"
-      },
-      "paint": {
-        "line-color": "hsl(34, 12%, 66%)",
-        "line-opacity": {
-          "base": 1,
-          "stops": [[11, 0], [16, 1]]
-        }
-      },
-      "source": "ivm-tsukuba"
-    },
-    {
-      "id": "waterway-bridge-case",
-      "type": "line",
-      "source-layer": "waterway",
-      "filter": [
-        "all",
-        ["==", "$type", "LineString"],
-        ["==", "brunnel", "bridge"]
-      ],
-      "layout": {
-        "line-cap": "butt",
-        "line-join": "miter"
-      },
-      "paint": {
-        "line-color": "#bbbbbb",
-        "line-gap-width": {
-          "base": 1.55,
-          "stops": [[4, 0.25], [20, 30]]
-        },
-        "line-width": {
-          "base": 1.6,
-          "stops": [[12, 0.5], [20, 10]]
-        }
-      },
-      "source": "ivm-tsukuba"
-    },
-    {
-      "id": "waterway-bridge",
-      "type": "line",
-      "source-layer": "waterway",
-      "filter": [
-        "all",
-        ["==", "$type", "LineString"],
-        ["==", "brunnel", "bridge"]
-      ],
-      "layout": {
-        "line-cap": "round",
-        "line-join": "round"
-      },
-      "paint": {
-        "line-color": "hsl(205, 56%, 73%)",
-        "line-width": {
-          "base": 1.55,
-          "stops": [[4, 0.25], [20, 30]]
-        }
-      },
-      "source": "ivm-tsukuba"
-    },
-    {
-      "id": "bridge_minor case",
-      "type": "line",
-      "source-layer": "transportation",
-      "filter": [
-        "all",
-        ["==", "$type", "LineString"],
-        ["==", "brunnel", "bridge"],
-        ["==", "class", "minor_road"]
-      ],
-      "layout": {
-        "line-cap": "butt",
-        "line-join": "miter"
-      },
-      "paint": {
-        "line-color": "#dedede",
-        "line-gap-width": {
-          "base": 1.55,
-          "stops": [[4, 0.25], [20, 30]]
-        },
-        "line-width": {
-          "base": 1.6,
-          "stops": [[12, 0.5], [20, 10]]
-        }
-      },
-      "source": "ivm-tsukuba"
-    },
-    {
-      "id": "bridge_major case",
-      "type": "line",
-      "source-layer": "transportation",
-      "filter": [
-        "all",
-        ["==", "$type", "LineString"],
-        ["==", "brunnel", "bridge"],
-        [
-          "in",
-          "class",
-          "primary",
-          "secondary",
-          "tertiary",
-          "trunk"
-        ]
-      ],
-      "layout": {
-        "line-cap": "butt",
-        "line-join": "miter"
-      },
-      "paint": {
-        "line-color": "#dedede",
-        "line-gap-width": {
-          "base": 1.55,
-          "stops": [[4, 0.25], [20, 30]]
-        },
-        "line-width": {
-          "base": 1.6,
-          "stops": [[12, 0.5], [20, 10]]
-        }
-      },
-      "source": "ivm-tsukuba"
-    },
-    {
-      "id": "bridge_minor",
-      "type": "line",
-      "source-layer": "transportation",
-      "filter": [
-        "all",
-        ["==", "$type", "LineString"],
-        ["==", "brunnel", "bridge"],
-        ["==", "class", "minor_road"]
-      ],
-      "layout": {
-        "line-cap": "round",
-        "line-join": "round"
-      },
-      "paint": {
-        "line-color": "#efefef",
-        "line-width": {
-          "base": 1.55,
-          "stops": [[4, 0.25], [20, 30]]
-        }
-      },
-      "source": "ivm-tsukuba"
-    },
-    {
-      "id": "bridge_major",
-      "type": "line",
-      "source-layer": "transportation",
-      "filter": [
-        "all",
-        ["==", "$type", "LineString"],
-        ["==", "brunnel", "bridge"],
-        [
-          "in",
-          "class",
-          "primary",
-          "secondary",
-          "tertiary",
-          "trunk"
-        ]
-      ],
-      "layout": {
-        "line-cap": "round",
-        "line-join": "round"
-      },
-      "paint": {
-        "line-color": "#fff",
-        "line-width": {
-          "base": 1.4,
-          "stops": [[6, 0.5], [20, 30]]
-        }
-      },
-      "source": "ivm-tsukuba"
-    },
-    {
-      "id": "admin_sub",
-      "type": "line",
-      "source-layer": "boundary",
-      "filter": [
-        "in",
-        "admin_level",
-        4,
-        6,
-        8
-      ],
-      "layout": {
-        "visibility": "visible"
-      },
-      "paint": {
-        "line-color": "hsla(0, 0%, 60%, 0.5)",
-        "line-dasharray": [2, 1]
-      },
-      "source": "ivm-tsukuba"
-    },
-    {
-      "id": "admin_country_z0-4",
-      "type": "line",
-      "source-layer": "boundary",
-      "minzoom": 0,
-      "maxzoom": 5,
-      "filter": [
-        "all",
-        ["<=", "admin_level", 2],
-        ["==", "$type", "LineString"],
-        ["!has", "claimed_by"]
-      ],
-      "layout": {
-        "line-cap": "round",
-        "line-join": "round",
-        "visibility": "visible"
-      },
-      "paint": {
-        "line-color": "hsl(0, 0%, 60%)",
-        "line-width": {
-          "base": 1.3,
-          "stops": [[3, 0.5], [22, 15]]
-        }
-      },
-      "source": "ivm-tsukuba"
-    },
-    {
-      "id": "admin_country_z5-",
-      "type": "line",
-      "source-layer": "boundary",
-      "minzoom": 5,
-      "filter": [
-        "all",
-        ["<=", "admin_level", 2],
-        ["==", "$type", "LineString"]
-      ],
-      "layout": {
-        "line-cap": "round",
-        "line-join": "round",
-        "visibility": "visible"
-      },
-      "paint": {
-        "line-color": "hsl(0, 0%, 60%)",
-        "line-width": {
-          "base": 1.3,
-          "stops": [[3, 0.5], [22, 15]]
-        }
-      },
-      "source": "ivm-tsukuba"
-    },
-    {
-      "id": "poi_label",
+      "id": "road-label",
       "type": "symbol",
-      "source-layer": "poi",
-      "minzoom": 14,
+      "source": "ivm-tsukuba",
+      "source-layer": "itfvectormap",
+      "minzoom": 15,
       "filter": [
         "all",
-        ["==", "$type", "Point"],
-        ["==", "rank", 1]
-      ],
-      "layout": {
-        "icon-size": 1,
-        "text-anchor": "top",
-        "text-field": "{name:latin}\n{name:nonlatin}",
-        "text-font": [
-          "Noto Sans Regular"
-        ],
-        "text-max-width": 8,
-        "text-offset": [0, 0.5],
-        "text-size": 11,
-        "visibility": "visible"
-      },
-      "paint": {
-        "text-color": "#666",
-        "text-halo-blur": 1,
-        "text-halo-color": "rgba(255,255,255,0.75)",
-        "text-halo-width": 1
-      },
-      "source": "ivm-tsukuba"
-    },
-    {
-      "id": "airport-label",
-      "type": "symbol",
-      "source-layer": "aerodrome_label",
-      "minzoom": 10,
-      "filter": [
-        "all",
-        ["has", "iata"]
-      ],
-      "layout": {
-        "icon-size": 1,
-        "text-anchor": "top",
-        "text-field": "{name:latin}\n{name:nonlatin}",
-        "text-font": [
-          "Noto Sans Regular"
-        ],
-        "text-max-width": 8,
-        "text-offset": [0, 0.5],
-        "text-size": 11,
-        "visibility": "visible"
-      },
-      "paint": {
-        "text-color": "#666",
-        "text-halo-blur": 1,
-        "text-halo-color": "rgba(255,255,255,0.75)",
-        "text-halo-width": 1
-      },
-      "source": "ivm-tsukuba"
-    },
-    {
-      "id": "road_major_label",
-      "type": "symbol",
-      "source-layer": "transportation_name",
-      "minzoom": 13,
-      "filter": [
-        "==",
-        "$type",
-        "LineString"
+        ["in", ["geometry-type"], ["literal", ["LineString", "MultiLineString"]]],
+        ["has", "highway"],
+        ["has", "name"]
       ],
       "layout": {
         "symbol-placement": "line",
-        "text-field": "{name:latin} {name:nonlatin}",
-        "text-font": [
-          "Noto Sans Regular"
-        ],
-        "text-letter-spacing": 0.1,
-        "text-rotation-alignment": "map",
-        "text-size": {
-          "base": 1.4,
-          "stops": [[10, 8], [20, 14]]
-        },
-        "text-transform": "uppercase",
-        "visibility": "visible"
+        "text-field": ["coalesce", ["get", "name:ja"], ["get", "name"]],
+        "text-font": ["Noto Sans Regular"],
+        "text-size": 11
       },
       "paint": {
-        "text-color": "#000",
-        "text-halo-color": "hsl(0, 0%, 100%)",
-        "text-halo-width": 2
-      },
-      "source": "ivm-tsukuba"
+        "text-color": "#555555",
+        "text-halo-color": "#ffffff",
+        "text-halo-width": 1.5
+      }
     },
     {
-      "id": "place_label_other",
+      "id": "area-label",
       "type": "symbol",
-      "source-layer": "place",
-      "minzoom": 8,
+      "source": "ivm-tsukuba",
+      "source-layer": "itfvectormap",
+      "minzoom": 15,
       "filter": [
         "all",
-        ["==", "$type", "Point"],
-        [
-          "!in",
-          "class",
-          "city",
-          "state",
-          "country",
-          "continent"
-        ]
+        ["in", ["geometry-type"], ["literal", ["Polygon", "MultiPolygon"]]],
+        ["has", "name"],
+        ["!", ["has", "indoor"]]
       ],
       "layout": {
-        "text-anchor": "center",
-        "text-field": "{name:latin}\n{name:nonlatin}",
-        "text-font": [
-          "Noto Sans Regular"
-        ],
-        "text-max-width": 6,
-        "text-size": {
-          "stops": [[6, 10], [12, 14]]
-        },
-        "visibility": "visible"
+        "text-field": ["coalesce", ["get", "name:ja"], ["get", "name"]],
+        "text-font": ["Noto Sans Regular"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 15, 10, 18, 13],
+        "text-max-width": 8
       },
       "paint": {
-        "text-color": "hsl(0, 0%, 25%)",
-        "text-halo-blur": 0,
-        "text-halo-color": "hsl(0, 0%, 100%)",
-        "text-halo-width": 2
-      },
-      "source": "ivm-tsukuba"
+        "text-color": "#4a3a2e",
+        "text-halo-color": "#ffffff",
+        "text-halo-width": 1.5
+      }
     },
     {
-      "id": "place_label_city",
+      "id": "poi-label",
       "type": "symbol",
-      "source-layer": "place",
-      "maxzoom": 16,
+      "source": "ivm-tsukuba",
+      "source-layer": "itfvectormap",
+      "minzoom": 17,
       "filter": [
         "all",
-        ["==", "$type", "Point"],
-        ["==", "class", "city"]
+        ["==", ["geometry-type"], "Point"],
+        ["has", "name"],
+        ["any", ["has", "amenity"], ["==", ["get", "highway"], "bus_stop"]]
       ],
       "layout": {
-        "text-field": "{name:latin}\n{name:nonlatin}",
-        "text-font": [
-          "Noto Sans Regular"
-        ],
-        "text-max-width": 10,
-        "text-size": {
-          "stops": [[3, 12], [8, 16]]
-        }
+        "text-field": ["coalesce", ["get", "name:ja"], ["get", "name"]],
+        "text-font": ["Noto Sans Regular"],
+        "text-size": 11,
+        "text-anchor": "top",
+        "text-offset": [0, 0.6],
+        "text-max-width": 8
       },
       "paint": {
-        "text-color": "hsl(0, 0%, 0%)",
-        "text-halo-blur": 0,
-        "text-halo-color": "hsla(0, 0%, 100%, 0.75)",
-        "text-halo-width": 2
-      },
-      "source": "ivm-tsukuba"
-    },
-    {
-      "id": "country_label-other",
-      "type": "symbol",
-      "source-layer": "place",
-      "maxzoom": 12,
-      "filter": [
-        "all",
-        ["==", "$type", "Point"],
-        ["==", "class", "country"],
-        ["!has", "iso_a2"]
-      ],
-      "layout": {
-        "text-field": "{name:latin}",
-        "text-font": [
-          "Noto Sans Regular"
-        ],
-        "text-max-width": 10,
-        "text-size": {
-          "stops": [[3, 12], [8, 22]]
-        },
-        "visibility": "visible"
-      },
-      "paint": {
-        "text-color": "hsl(0, 0%, 13%)",
-        "text-halo-blur": 0,
-        "text-halo-color": "rgba(255,255,255,0.75)",
-        "text-halo-width": 2
-      },
-      "source": "ivm-tsukuba"
-    },
-    {
-      "id": "country_label",
-      "type": "symbol",
-      "source-layer": "place",
-      "maxzoom": 12,
-      "filter": [
-        "all",
-        ["==", "$type", "Point"],
-        ["==", "class", "country"],
-        ["has", "iso_a2"]
-      ],
-      "layout": {
-        "text-field": "{name:latin}",
-        "text-font": ["Noto Sans Bold"],
-        "text-max-width": 10,
-        "text-size": {
-          "stops": [[3, 12], [8, 22]]
-        },
-        "visibility": "visible"
-      },
-      "paint": {
-        "text-color": "hsl(0, 0%, 13%)",
-        "text-halo-blur": 0,
-        "text-halo-color": "rgba(255,255,255,0.75)",
-        "text-halo-width": 2
-      },
-      "source": "ivm-tsukuba"
+        "text-color": "#734a08",
+        "text-halo-color": "#ffffff",
+        "text-halo-width": 1.5
+      }
     }
-  ],
-  "id": "basic"
+  ]
 }
