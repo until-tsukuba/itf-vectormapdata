@@ -1,0 +1,351 @@
+{
+  "version": 8,
+  "name": "itf-vectormapdata demo",
+  "metadata": {
+    "description": "ivm.tsukuba.devで配信しているベクタータイル(tippecanoe出力、レイヤー名itfvectormap)を表示するデモ用スタイル。OSMのタグで塗り分けている。"
+  },
+  "sources": {
+    "ivm-tsukuba": {
+      "type": "vector",
+      "tiles": [
+        "https://ivm.tsukuba.dev/tiles/{z}/{x}/{y}.pbf"
+      ],
+      "minzoom": 0,
+      "maxzoom": 18,
+      "scheme": "xyz",
+      "attribution": "<a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">&copy; OpenStreetMap contributors</a>"
+    }
+  },
+  "glyphs": "https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf",
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "#f8f4f0"
+      }
+    },
+    {
+      "id": "landcover-farmland",
+      "type": "fill",
+      "source": "ivm-tsukuba",
+      "source-layer": "itfvectormap",
+      "filter": ["in", ["get", "landuse"], ["literal", ["farmland", "orchard"]]],
+      "paint": {
+        "fill-color": ["match", ["get", "landuse"], "orchard", "#aedfa3", "#eef0d5"]
+      }
+    },
+    {
+      "id": "landcover-grass",
+      "type": "fill",
+      "source": "ivm-tsukuba",
+      "source-layer": "itfvectormap",
+      "filter": [
+        "any",
+        ["in", ["get", "landuse"], ["literal", ["grass", "meadow", "recreation_ground"]]],
+        ["in", ["get", "natural"], ["literal", ["grassland", "scrub", "heath"]]],
+        ["in", ["get", "leisure"], ["literal", ["park", "garden"]]]
+      ],
+      "paint": {
+        "fill-color": [
+          "match", ["get", "natural"],
+          "scrub", "#c8d7ab",
+          "heath", "#d6d99f",
+          "#cdebb0"
+        ]
+      }
+    },
+    {
+      "id": "landcover-wood",
+      "type": "fill",
+      "source": "ivm-tsukuba",
+      "source-layer": "itfvectormap",
+      "filter": [
+        "any",
+        ["==", ["get", "landuse"], "forest"],
+        ["==", ["get", "natural"], "wood"]
+      ],
+      "paint": {
+        "fill-color": "#add19e"
+      }
+    },
+    {
+      "id": "leisure-sports",
+      "type": "fill",
+      "source": "ivm-tsukuba",
+      "source-layer": "itfvectormap",
+      "filter": [
+        "all",
+        ["!", ["has", "building"]],
+        ["in", ["get", "leisure"], ["literal", ["pitch", "track", "sports_centre", "stadium", "swimming_pool"]]]
+      ],
+      "paint": {
+        "fill-color": [
+          "match", ["get", "leisure"],
+          "swimming_pool", "#aad3df",
+          "sports_centre", "#dffce2",
+          "#aae0cb"
+        ],
+        "fill-outline-color": "#88c4a8"
+      }
+    },
+    {
+      "id": "parking",
+      "type": "fill",
+      "source": "ivm-tsukuba",
+      "source-layer": "itfvectormap",
+      "filter": [
+        "all",
+        ["!", ["has", "building"]],
+        ["in", ["get", "amenity"], ["literal", ["parking", "bicycle_parking"]]]
+      ],
+      "paint": {
+        "fill-color": "#eeeeee",
+        "fill-outline-color": "#cccccc"
+      }
+    },
+    {
+      "id": "pedestrian-area",
+      "type": "fill",
+      "source": "ivm-tsukuba",
+      "source-layer": "itfvectormap",
+      "filter": [
+        "all",
+        ["in", ["geometry-type"], ["literal", ["Polygon", "MultiPolygon"]]],
+        ["any", ["==", ["get", "highway"], "pedestrian"], ["==", ["get", "place"], "square"]]
+      ],
+      "paint": {
+        "fill-color": "#dddde8",
+        "fill-outline-color": "#c4c4d4"
+      }
+    },
+    {
+      "id": "water",
+      "type": "fill",
+      "source": "ivm-tsukuba",
+      "source-layer": "itfvectormap",
+      "filter": [
+        "any",
+        ["==", ["get", "natural"], "water"],
+        ["has", "water"]
+      ],
+      "paint": {
+        "fill-color": "#aad3df"
+      }
+    },
+    {
+      "id": "waterway",
+      "type": "line",
+      "source": "ivm-tsukuba",
+      "source-layer": "itfvectormap",
+      "filter": ["has", "waterway"],
+      "paint": {
+        "line-color": "#aad3df",
+        "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 13, 1, 18, 4]
+      }
+    },
+    {
+      "id": "road-casing",
+      "type": "line",
+      "source": "ivm-tsukuba",
+      "source-layer": "itfvectormap",
+      "filter": [
+        "all",
+        ["in", ["geometry-type"], ["literal", ["LineString", "MultiLineString"]]],
+        ["in", ["get", "highway"], ["literal", [
+          "primary", "secondary", "tertiary", "primary_link", "secondary_link", "tertiary_link",
+          "unclassified", "residential", "service"
+        ]]]
+      ],
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": "#bbbbbb",
+        "line-width": [
+          "interpolate", ["exponential", 1.5], ["zoom"],
+          13, ["match", ["get", "highway"], "service", 1, 2.5],
+          18, ["match", ["get", "highway"], "service", 9, 18]
+        ]
+      }
+    },
+    {
+      "id": "road",
+      "type": "line",
+      "source": "ivm-tsukuba",
+      "source-layer": "itfvectormap",
+      "filter": [
+        "all",
+        ["in", ["geometry-type"], ["literal", ["LineString", "MultiLineString"]]],
+        ["in", ["get", "highway"], ["literal", [
+          "primary", "secondary", "tertiary", "primary_link", "secondary_link", "tertiary_link",
+          "unclassified", "residential", "service"
+        ]]]
+      ],
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": [
+          "match", ["get", "highway"],
+          ["primary", "primary_link"], "#fcd6a4",
+          ["secondary", "secondary_link"], "#f7fabf",
+          "#ffffff"
+        ],
+        "line-width": [
+          "interpolate", ["exponential", 1.5], ["zoom"],
+          13, ["match", ["get", "highway"], "service", 0.5, 1.5],
+          18, ["match", ["get", "highway"], "service", 7, 15]
+        ]
+      }
+    },
+    {
+      "id": "path",
+      "type": "line",
+      "source": "ivm-tsukuba",
+      "source-layer": "itfvectormap",
+      "minzoom": 14,
+      "filter": [
+        "all",
+        ["in", ["geometry-type"], ["literal", ["LineString", "MultiLineString"]]],
+        ["in", ["get", "highway"], ["literal", ["footway", "path", "pedestrian", "steps", "cycleway"]]]
+      ],
+      "paint": {
+        "line-color": [
+          "match", ["get", "highway"],
+          "cycleway", "#0000ff",
+          "pedestrian", "#a0a0b8",
+          "#fa8072"
+        ],
+        "line-width": [
+          "interpolate", ["linear"], ["zoom"],
+          14, ["match", ["get", "highway"], "steps", 1.5, 0.75],
+          18, ["match", ["get", "highway"], "steps", 4, 2]
+        ],
+        "line-dasharray": [2, 1]
+      }
+    },
+    {
+      "id": "building",
+      "type": "fill",
+      "source": "ivm-tsukuba",
+      "source-layer": "itfvectormap",
+      "filter": [
+        "all",
+        ["has", "building"],
+        ["!=", ["get", "building"], "no"],
+        ["in", ["geometry-type"], ["literal", ["Polygon", "MultiPolygon"]]]
+      ],
+      "paint": {
+        "fill-color": [
+          "match", ["get", "building"],
+          ["university", "school"], "#e0c9b8",
+          ["apartments", "dormitory", "residential"], "#d9d0c9",
+          "bridge", "#cccccc",
+          "#d9d0c9"
+        ],
+        "fill-outline-color": "#b8a89c"
+      }
+    },
+    {
+      "id": "poi",
+      "type": "circle",
+      "source": "ivm-tsukuba",
+      "source-layer": "itfvectormap",
+      "minzoom": 16,
+      "filter": [
+        "all",
+        ["==", ["geometry-type"], "Point"],
+        ["any", ["has", "amenity"], ["==", ["get", "highway"], "bus_stop"]]
+      ],
+      "paint": {
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 16, 2.5, 18, 5],
+        "circle-color": [
+          "case",
+          ["==", ["get", "highway"], "bus_stop"], "#2b6cb0",
+          ["in", ["get", "amenity"], ["literal", ["restaurant", "cafe", "fast_food"]]], "#c77400",
+          ["==", ["get", "amenity"], "vending_machine"], "#888888",
+          "#734a08"
+        ],
+        "circle-stroke-color": "#ffffff",
+        "circle-stroke-width": 1
+      }
+    },
+    {
+      "id": "road-label",
+      "type": "symbol",
+      "source": "ivm-tsukuba",
+      "source-layer": "itfvectormap",
+      "minzoom": 15,
+      "filter": [
+        "all",
+        ["in", ["geometry-type"], ["literal", ["LineString", "MultiLineString"]]],
+        ["has", "highway"],
+        ["has", "name"]
+      ],
+      "layout": {
+        "symbol-placement": "line",
+        "text-field": ["coalesce", ["get", "name:ja"], ["get", "name"]],
+        "text-font": ["Noto Sans Regular"],
+        "text-size": 11
+      },
+      "paint": {
+        "text-color": "#555555",
+        "text-halo-color": "#ffffff",
+        "text-halo-width": 1.5
+      }
+    },
+    {
+      "id": "area-label",
+      "type": "symbol",
+      "source": "ivm-tsukuba",
+      "source-layer": "itfvectormap",
+      "minzoom": 15,
+      "filter": [
+        "all",
+        ["in", ["geometry-type"], ["literal", ["Polygon", "MultiPolygon"]]],
+        ["has", "name"],
+        ["!", ["has", "indoor"]]
+      ],
+      "layout": {
+        "text-field": ["coalesce", ["get", "name:ja"], ["get", "name"]],
+        "text-font": ["Noto Sans Regular"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 15, 10, 18, 13],
+        "text-max-width": 8
+      },
+      "paint": {
+        "text-color": "#4a3a2e",
+        "text-halo-color": "#ffffff",
+        "text-halo-width": 1.5
+      }
+    },
+    {
+      "id": "poi-label",
+      "type": "symbol",
+      "source": "ivm-tsukuba",
+      "source-layer": "itfvectormap",
+      "minzoom": 17,
+      "filter": [
+        "all",
+        ["==", ["geometry-type"], "Point"],
+        ["has", "name"],
+        ["any", ["has", "amenity"], ["==", ["get", "highway"], "bus_stop"]]
+      ],
+      "layout": {
+        "text-field": ["coalesce", ["get", "name:ja"], ["get", "name"]],
+        "text-font": ["Noto Sans Regular"],
+        "text-size": 11,
+        "text-anchor": "top",
+        "text-offset": [0, 0.6],
+        "text-max-width": 8
+      },
+      "paint": {
+        "text-color": "#734a08",
+        "text-halo-color": "#ffffff",
+        "text-halo-width": 1.5
+      }
+    }
+  ]
+}
