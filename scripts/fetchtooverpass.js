@@ -1,10 +1,18 @@
 import { writeFile } from 'fs/promises'; // 非同期でファイルを書き込むために必要
+import { setDefaultAutoSelectFamilyAttemptTimeout } from 'net';
 import osmtogeojson from 'osmtogeojson';
 import { PUBLIC_OVERPASS_URLS } from './consts.js';
 
 const OUTPUT_PATH = 'public/itfvectormap.geojson';
-const ATTEMPTS_PER_URL = 3; // 1エンドポイントあたりの試行回数
-const RETRY_WAIT_MS = 30000; // リトライ間隔。Overpassの混雑時は待たないと弾かれる
+// リトライ間隔。Overpassの混雑時は待たないと弾かれるため、回を追うごとに延ばす
+const RETRY_WAITS_MS = [30000, 60000];
+const ATTEMPTS_PER_URL = RETRY_WAITS_MS.length + 1; // 1エンドポイントあたりの試行回数
+const REQUEST_TIMEOUT_MS = 240000; // 応答を受け取り終えるまでの上限。クエリ側のtimeout:180より長くすること
+
+// Nodeは接続先のIPアドレスを順に試すが、既定では1つあたり250msで打ち切る。
+// 混雑時はこれを超えて「fetch failed」になりうるため延ばす。
+// fetch全体の接続タイムアウトが10秒なので、IPv4の2アドレスを試しきれる長さにしている。
+setDefaultAutoSelectFamilyAttemptTimeout(4000);
 
 // 実行したいOverpassクエリ
 const overpassQuery = `
@@ -19,6 +27,19 @@ out geom;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// fetchの例外の原因はcauseに詳細データがあるため、これも出力を行う
+function describeError(error) {
+  const lines = [error?.message ?? String(error)];
+  for (let cause = error?.cause; cause; cause = cause.cause) {
+    lines.push(`  原因: ${[cause.code, cause.message].filter(Boolean).join(' ') || String(cause)}`);
+    // 複数のIPアドレスへの接続に失敗した場合は、アドレスごとの理由が入っている
+    for (const e of cause.errors ?? []) {
+      lines.push(`    - ${e.message ?? e}`);
+    }
+  }
+  return lines.join('\n');
+}
+
 // 1エンドポイントへ1回問い合わせる。失敗時は例外を投げる
 async function requestOverpass(url) {
   const response = await fetch(url, {
@@ -29,6 +50,7 @@ async function requestOverpass(url) {
       'User-Agent': 'itf-vectormapdata (https://github.com/until-tsukuba/itf-vectormapdata)',
     },
     body: `data=${encodeURIComponent(overpassQuery)}`,
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
 
   // レスポンスが成功したかチェック (HTTPステータスが200-299でない場合)
@@ -58,12 +80,13 @@ async function fetchOverpassData() {
         console.log(`fetchtooperpass: 取得に成功しました。合計で${data.elements.length}件の地物を取得しました。`);
         return data;
       } catch (error) {
-        console.error(`fetchtooperpass: 失敗しました（ ${url} ）:`, error.message ?? error);
+        console.error(`fetchtooperpass: 失敗しました（ ${url} ）:`, describeError(error));
 
         // 同じエンドポイントで再試行する場合のみ待つ
         if (attempt < ATTEMPTS_PER_URL) {
-          console.log(`fetchtooperpass: ${RETRY_WAIT_MS / 1000}秒待ってから再試行します`);
-          await sleep(RETRY_WAIT_MS);
+          const waitMs = RETRY_WAITS_MS[attempt - 1];
+          console.log(`fetchtooperpass: ${waitMs / 1000}秒待ってから再試行します`);
+          await sleep(waitMs);
         }
       }
     }
@@ -90,7 +113,7 @@ if (!geoJsonData.features || geoJsonData.features.length === 0) {
   process.exit(1);
 }
 
-// 取得したデータをGeoJSONファイルとしてきれいにフォーマットして保存
+// 取得したデータをGeoJSONファイルとしてフォーマットして保存
 await writeFile(OUTPUT_PATH, JSON.stringify(geoJsonData, null, 4));
 
 console.log(`fetchtooperpass: ${geoJsonData.features.length}件のフィーチャを '${OUTPUT_PATH}' に保存しました。`);
